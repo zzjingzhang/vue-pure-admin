@@ -13,6 +13,7 @@ import Delete from "~icons/ep/delete";
 import EditPen from "~icons/ep/edit-pen";
 import Refresh from "~icons/ep/refresh";
 import AddFill from "~icons/ri/add-circle-line";
+import Download from "~icons/ep/download";
 
 defineOptions({
   name: "SystemUser"
@@ -35,6 +36,7 @@ const {
   deviceDetection,
   onSearch,
   resetForm,
+  onExportCSV,
   onbatchDel,
   openDialog,
   onTreeSelect,
@@ -122,6 +124,13 @@ const {
             @click="openDialog()"
           >
             新增用户
+          </el-button>
+          <el-button
+            type="success"
+            :icon="useRenderIcon(Download)"
+            @click="onExportCSV"
+          >
+            导出
           </el-button>
         </template>
         <template v-slot="{ size, dynamicColumns }">
