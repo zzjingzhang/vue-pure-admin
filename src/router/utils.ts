@@ -193,6 +193,18 @@ function handleAsyncRoutes(routeList) {
         v => v?.meta?.fixedTag
       )
     ]);
+  } else {
+    // 缓存开启时，将新增的 fixedTag 路由合并到已缓存的标签中，避免刷新后丢失
+    const cachedTags = useMultiTagsStoreHook().multiTags;
+    const fixedTagRoutes = usePermissionStoreHook().flatteningRoutes.filter(
+      v => v?.meta?.fixedTag
+    );
+    for (const route of fixedTagRoutes) {
+      const exists = cachedTags.some(tag => tag.path === route.path);
+      if (!exists) {
+        useMultiTagsStoreHook().handleTags("push", route);
+      }
+    }
   }
   addPathMatch();
 }

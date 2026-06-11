@@ -14,14 +14,26 @@ import {
 } from "../utils";
 import { usePermissionStoreHook } from "./permission";
 
+/** 对标签数组去重，基于 path + query + params 判断 */
+function deduplicateTags(tags: any[]): any[] {
+  if (!Array.isArray(tags) || tags.length === 0) return [...routerArrays];
+  const seen = new Map<string, boolean>();
+  return tags.filter(tag => {
+    const key = `${tag.path}__${JSON.stringify(tag?.query ?? {})}__${JSON.stringify(tag?.params ?? {})}`;
+    if (seen.has(key)) return false;
+    seen.set(key, true);
+    return true;
+  });
+}
+
 export const useMultiTagsStore = defineStore("pure-multiTags", {
   state: () => ({
     // 存储标签页信息（路由信息）
     multiTags: storageLocal().getItem<StorageConfigs>(
       `${responsiveStorageNameSpace()}configure`
     )?.multiTagsCache
-      ? storageLocal().getItem<StorageConfigs>(
-          `${responsiveStorageNameSpace()}tags`
+      ? deduplicateTags(
+          storageLocal().getItem(`${responsiveStorageNameSpace()}tags`) as any[]
         )
       : ([
           ...routerArrays,
@@ -105,7 +117,6 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
               }
             }
             this.multiTags.push(value);
-            this.tagsCache(this.multiTags);
             if (
               getConfig()?.MaxTagsLevel &&
               isNumber(getConfig().MaxTagsLevel)
@@ -114,6 +125,7 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
                 this.multiTags.splice(1, 1);
               }
             }
+            this.tagsCache(this.multiTags);
           }
           break;
         case "splice":
