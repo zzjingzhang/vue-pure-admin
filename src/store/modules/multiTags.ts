@@ -15,24 +15,44 @@ import {
 import { usePermissionStoreHook } from "./permission";
 
 export const useMultiTagsStore = defineStore("pure-multiTags", {
-  state: () => ({
-    // 存储标签页信息（路由信息）
-    multiTags: storageLocal().getItem<StorageConfigs>(
+  state: () => {
+    const fixedTagRoutes = usePermissionStoreHook().flatteningRoutes.filter(
+      v => v?.meta?.fixedTag
+    );
+    const defaultTags = [
+      ...routerArrays,
+      ...fixedTagRoutes
+    ] as any;
+    const isCacheEnabled = storageLocal().getItem<StorageConfigs>(
       `${responsiveStorageNameSpace()}configure`
-    )?.multiTagsCache
-      ? storageLocal().getItem<StorageConfigs>(
-          `${responsiveStorageNameSpace()}tags`
-        )
-      : ([
-          ...routerArrays,
-          ...usePermissionStoreHook().flatteningRoutes.filter(
-            v => v?.meta?.fixedTag
-          )
-        ] as any),
-    multiTagsCache: storageLocal().getItem<StorageConfigs>(
-      `${responsiveStorageNameSpace()}configure`
-    )?.multiTagsCache
-  }),
+    )?.multiTagsCache;
+
+    if (isCacheEnabled) {
+      const cachedTags = storageLocal().getItem<any>(
+        `${responsiveStorageNameSpace()}tags`
+      );
+      if (Array.isArray(cachedTags) && cachedTags.length > 0) {
+        // 合并缓存中缺失的 fixedTag 路由，防止新增的固定标签在刷新后丢失
+        const cachedPaths = new Set(cachedTags.map(t => t.path));
+        const missingFixed = fixedTagRoutes.filter(
+          t => !cachedPaths.has(t.path)
+        );
+        const merged = [...cachedTags, ...missingFixed];
+        // 确保默认首页始终存在
+        if (
+          routerArrays.length > 0 &&
+          !cachedPaths.has(routerArrays[0].path)
+        ) {
+          merged.unshift(...routerArrays);
+        }
+        return { multiTags: merged, multiTagsCache: true };
+      }
+    }
+    return {
+      multiTags: defaultTags,
+      multiTagsCache: isCacheEnabled ?? false
+    };
+  },
   getters: {
     getMultiTagsCache(state) {
       return state.multiTagsCache;
@@ -81,8 +101,15 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
               return;
             const tagPath = tagVal.path;
             const tagHasExits = this.multiTags.some(tag => {
+              if (tag.path !== tagPath) return false;
+              // 新标签无 query/params 时（如侧边栏点击），只按 path 去重
+              const newHasQuery =
+                tagVal?.query && Object.keys(tagVal.query).length > 0;
+              const newHasParams =
+                tagVal?.params && Object.keys(tagVal.params).length > 0;
+              if (!newHasQuery && !newHasParams) return true;
+              // 有 query/params 时严格匹配
               return (
-                tag.path === tagPath &&
                 isEqual(tag?.query, tagVal?.query) &&
                 isEqual(tag?.params, tagVal?.params)
               );

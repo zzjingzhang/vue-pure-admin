@@ -193,6 +193,22 @@ function handleAsyncRoutes(routeList) {
         v => v?.meta?.fixedTag
       )
     ]);
+  } else {
+    // 缓存开启时，清理不再匹配当前路由表的失效标签（动态路由被删除/重命名后的脏数据）
+    const validPaths = new Set(router.getRoutes().map(r => r.path));
+    const currentTags = useMultiTagsStoreHook().multiTags;
+    const cleanedTags = currentTags.filter(tag => {
+      // query/params 模式的标签保留（路径可能不在路由表中）
+      if (
+        (tag.query && Object.keys(tag.query).length > 0) ||
+        (tag.params && Object.keys(tag.params).length > 0)
+      )
+        return true;
+      return validPaths.has(tag.path);
+    });
+    if (cleanedTags.length !== currentTags.length) {
+      useMultiTagsStoreHook().handleTags("equal", cleanedTags);
+    }
   }
   addPathMatch();
 }
