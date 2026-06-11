@@ -9,6 +9,7 @@ import Upload from "~icons/ri/upload-line";
 import Role from "~icons/ri/admin-line";
 import Password from "~icons/ri/lock-password-line";
 import More from "~icons/ep/more-filled";
+import Download from "~icons/ep/download";
 import Delete from "~icons/ep/delete";
 import EditPen from "~icons/ep/edit-pen";
 import Refresh from "~icons/ep/refresh";
@@ -43,6 +44,7 @@ const {
   handleUpload,
   handleReset,
   handleRole,
+  handleExport,
   handleSizeChange,
   onSelectionCancel,
   handleCurrentChange,
@@ -122,6 +124,13 @@ const {
             @click="openDialog()"
           >
             新增用户
+          </el-button>
+          <el-button
+            type="primary"
+            :icon="useRenderIcon(Download)"
+            @click="handleExport"
+          >
+            导出
           </el-button>
         </template>
         <template v-slot="{ size, dynamicColumns }">

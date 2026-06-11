@@ -236,6 +236,48 @@ export function useUser(tableRef: Ref, treeRef: Ref) {
     onSearch();
   }
 
+  /** 导出当前筛选结果为CSV */
+  function handleExport() {
+    const list = dataList.value;
+    if (!list.length) {
+      message("暂无数据可导出", { type: "warning" });
+      return;
+    }
+    const headers = [
+      "用户编号",
+      "用户名称",
+      "用户昵称",
+      "性别",
+      "部门",
+      "手机号码",
+      "状态",
+      "创建时间"
+    ];
+    const rows = list.map(row => [
+      row.id,
+      row.username,
+      row.nickname,
+      row.sex === 1 ? "女" : "男",
+      row.dept?.name ?? "",
+      row.phone,
+      row.status === 1 ? "已启用" : "已停用",
+      dayjs(row.createTime).format("YYYY-MM-DD HH:mm:ss")
+    ]);
+    const csvContent =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map(r =>
+          r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+        )
+        .join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `用户管理_${dayjs().format("YYYYMMDDHHmmss")}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   function handleSizeChange(val: number) {
     console.log(`${val} items per page`);
   }
@@ -532,6 +574,7 @@ export function useUser(tableRef: Ref, treeRef: Ref) {
     handleUpload,
     handleReset,
     handleRole,
+    handleExport,
     handleSizeChange,
     onSelectionCancel,
     handleCurrentChange,
